@@ -1,11 +1,68 @@
-version: "3.9"
-
 services:
+  database:
+    image: postgres:15-alpine
+    container_name: app_database
+    restart: always
+    environment:
+      POSTGRES_DB: app_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password123
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - app_network
+
   api:
-    # Add configuration here
+    build:
+      context: ./backend
+      dockerfile: deployment/Dockerfile
+    restart: always
+    environment:
+      POSTGRES_HOST: database
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password123
+      POSTGRES_DATABASE: app_db
+      HTTP_PORT: 4001
+    expose:
+      - "4001"
+    depends_on:
+      - database
+    networks:
+      - app_network
 
   web:
-    # Add configuration here
+    build:
+      context: ./frontend
+      dockerfile: deployment/Dockerfile
+    container_name: app_web
+    restart: always
+    expose:
+      - "80"
+    depends_on:
+      - api
+    networks:
+      - app_network
 
-  database:
-    # Add configuration here
+  proxy:
+    image: nginx:alpine
+    container_name: app_proxy
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+    depends_on:
+      - web
+      - api
+    networks:
+      - app_network
+
+volumes:
+  postgres_data:
+
+networks:
+  app_network:
+    driver: bridge

@@ -76,6 +76,7 @@ jobs:
     needs: lint-and-test
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
+    environment: staging
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -87,7 +88,7 @@ jobs:
           cache: "npm"
           cache-dependency-path: backend/package-lock.json
 
-      - name: Build backend
+      - name: Install dependencies and build (backend)
         working-directory: backend
         run: |
           npm ci 2>/dev/null || npm install
